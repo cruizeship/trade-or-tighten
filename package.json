@@ -1,0 +1,9 @@
+{
+  "name": "trade-or-tighten",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8321 --directory site",
+    "test": "node --test"
+  }
+}

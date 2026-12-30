@@ -1,0 +1,113 @@
+[
+  {
+    "number": 1,
+    "title": "Bodies, keys and towers",
+    "publishAt": "2026-12-30T00:00:00.000Z",
+    "questions": [
+      {
+        "text": "How many bones are in an adult human body?",
+        "unit": "bones",
+        "answer": 206,
+        "spread": 25
+      },
+      {
+        "text": "How many keys does a standard modern piano have?",
+        "unit": "keys",
+        "answer": 88,
+        "spread": 8
+      },
+      {
+        "text": "How tall is the Eiffel Tower, including antennas?",
+        "unit": "metres",
+        "answer": 330,
+        "spread": 35
+      },
+      {
+        "text": "In what year did the Berlin Wall fall?",
+        "unit": "year",
+        "answer": 1989,
+        "spread": 4
+      },
+      {
+        "text": "How high is the summit of Mount Everest above sea level?",
+        "unit": "metres",
+        "answer": 8849,
+        "spread": 400
+      }
+    ]
+  },
+  {
+    "number": 2,
+    "title": "Peaks, sound and ships",
+    "publishAt": "2026-12-30T00:00:00.000Z",
+    "questions": [
+      {
+        "text": "How many countries in Africa are United Nations members?",
+        "unit": "countries",
+        "answer": 54,
+        "spread": 6
+      },
+      {
+        "text": "How fast does sound travel in dry air at 20 °C?",
+        "unit": "metres per second",
+        "answer": 343,
+        "spread": 40
+      },
+      {
+        "text": "In what year did the Titanic sink?",
+        "unit": "year",
+        "answer": 1912,
+        "spread": 5
+      },
+      {
+        "text": "How many minutes are there in one week?",
+        "unit": "minutes",
+        "answer": 10080,
+        "spread": 900
+      },
+      {
+        "text": "How many days does Mars take to orbit the Sun?",
+        "unit": "Earth days",
+        "answer": 687,
+        "spread": 90
+      }
+    ]
+  },
+  {
+    "number": 3,
+    "title": "Heights and distances",
+    "publishAt": "2026-12-30T00:00:00.000Z",
+    "questions": [
+      {
+        "text": "What is the average distance from Earth to the Moon?",
+        "unit": "thousand km",
+        "answer": 384,
+        "spread": 50
+      },
+      {
+        "text": "How many elements are on the periodic table?",
+        "unit": "elements",
+        "answer": 118,
+        "spread": 8
+      },
+      {
+        "text": "How tall is the Statue of Liberty from the ground to the torch?",
+        "unit": "metres",
+        "answer": 93,
+        "spread": 18
+      },
+      {
+        "text": "How many dots are on a pair of standard dice?",
+        "unit": "dots",
+        "answer": 42,
+        "spread": 6
+      },
+      {
+        "text": "In what year did the first iPhone go on sale?",
+        "unit": "year",
+        "answer": 2007,
+        "spread": 1.5
+      }
+    ]
+  }
+]
