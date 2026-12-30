@@ -13,9 +13,10 @@ npm start
 ```
 
 Then open http://localhost:8321. The site talks to the backend named in
-[`site/js/config.js`](site/js/config.js), currently `http://localhost:9000`. Games
-come from that server, which offers a sample game while it has none of its own.
-To play alone, host a game and join it from other tabs.
+[`site/js/config.js`](site/js/config.js). To use a local one instead, open
+http://localhost:8321/?server=http://localhost:9000. Games come from that server,
+which offers a sample game while it has none of its own. To play alone, host a
+game and join it from other tabs.
 
 ```bash
 npm test
@@ -26,11 +27,11 @@ npm test
 1. In the GitHub repo, open Settings → Pages and set **Source** to **GitHub Actions**.
 2. Push to `main`. The workflow runs the tests and publishes `site/`.
 
-## Connect the server
+## Server
 
-Before deploying, change `SERVER_URL` in [`site/js/config.js`](site/js/config.js)
-to your backend's `https` address. The API the server must provide, with its
-database schema, is in [`docs/backend.md`](docs/backend.md).
+The backend address is `SERVER_URL` in [`site/js/config.js`](site/js/config.js).
+The API the server must provide, with its database schema, is in
+[`docs/backend.md`](docs/backend.md).
 
 ## Rules
 
