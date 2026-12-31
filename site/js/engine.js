@@ -9,6 +9,14 @@ const MAX_TURN_SECONDS = 3600;
 
 export const QUESTIONS_PER_GAME = 5;
 export const MAX_POINTS = 100; // per trade, per round
+// Missing a turn costs the larger of these.
+export const MISS_FLOOR = 10; // points, so a score of zero or less still pays
+export const MISS_SHARE = 0.05; // of your score
+
+/** Every number in the game is kept to the hundredth; halves round away from zero. */
+export function round2(n) {
+  return (Math.sign(n) * Math.round(Math.abs(n) * 100 * (1 + Number.EPSILON))) / 100 || 0;
+}
 
 /**
  * One trader's points. The miss is rescaled so that questions in the millions and
@@ -19,13 +27,14 @@ export const MAX_POINTS = 100; // per trade, per round
 export function pointsFor(side, { low, high }, answer, unit, normalize = true) {
   if (side === 'hold') return 0;
   const buy = side === 'buy';
+  [low, high, answer] = [low, high, answer].map(round2);
   let distance;
   if (answer > high) distance = buy ? answer - high : high - answer;
   else if (answer < low) distance = buy ? answer - low : low - answer;
   else distance = buy ? answer - high : low - answer;
-  if (!normalize) return Math.round(distance * 100) / 100 || 0;
+  if (!normalize) return round2(distance);
   const scale = unit === 'year' ? 50 : Math.abs(answer) || 1;
-  return Math.max(-MAX_POINTS, Math.min(MAX_POINTS, Math.round((100 * distance) / scale))) || 0;
+  return Math.max(-MAX_POINTS, Math.min(MAX_POINTS, round2((100 * distance) / scale))) || 0;
 }
 
 /** Points for each trader and for the market maker. `trades` maps playerId -> side. */
@@ -36,7 +45,7 @@ export function settle(market, answer, trades, unit, normalize = true) {
     deltas[id] = pointsFor(side, market, answer, unit, normalize);
     traderTotal += deltas[id];
   }
-  deltas[market.makerId] = -Math.round(traderTotal * 100) / 100 || 0;
+  deltas[market.makerId] = -round2(traderTotal) || 0;
   return deltas;
 }
 
@@ -46,7 +55,7 @@ export function createRoom(code, game) {
     code, game: { number: game.number, title: game.title }, questions: game.questions,
     hostId: null, creatorId: null, players: [], phase: 'lobby', round: 0,
     openerIndex: 0, turnId: null, market: null, history: [],
-    firstTrade: null, trades: {}, result: null,
+    firstTrade: null, trades: {}, result: null, misses: [],
     settings: { turnSeconds: 0, normalize: true }, passes: 0, turnEndsAt: null, timerKey: null,
   };
 }
@@ -86,6 +95,7 @@ function startRound(room) {
   room.firstTrade = null;
   room.trades = {};
   room.result = null;
+  room.misses = [];
   room.passes = 0;
 }
 
@@ -98,6 +108,7 @@ function setMarket(room, id, low, high) {
   if (room.phase !== 'opening' && room.phase !== 'tightening') fail('The market cannot change now.');
   if (room.turnId !== id) fail('It is not your turn.');
   if (![low, high].every((n) => Number.isFinite(n) && Math.abs(n) <= LIMIT)) fail('Enter two numbers.');
+  [low, high] = [low, high].map(round2);
   if (low > high) fail('The low end must not be above the high end.');
   const current = room.market;
   if (current) {
@@ -112,9 +123,10 @@ function setMarket(room, id, low, high) {
 }
 
 function reveal(room) {
-  const { answer, unit } = room.questions[room.round];
+  const { unit } = room.questions[room.round];
+  const answer = round2(room.questions[room.round].answer);
   const deltas = settle(room.market, answer, room.trades, unit, room.settings?.normalize ?? true);
-  for (const p of room.players) p.score = Math.round((p.score + (deltas[p.id] ?? 0)) * 100) / 100;
+  for (const p of room.players) p.score = round2(p.score + (deltas[p.id] ?? 0));
   room.result = { answer, trades: { ...room.trades }, deltas };
   room.phase = 'reveal';
   room.turnId = null;
@@ -188,7 +200,15 @@ function kick(room, id, targetId) {
   }
 }
 
-/** What happens when the turn timer runs out. */
+/** Letting the clock run out on a market costs points. */
+function penalize(room) {
+  const player = room.players.find((p) => p.id === room.turnId);
+  const loss = Math.max(MISS_FLOOR, round2(player.score * MISS_SHARE));
+  player.score = round2(player.score - loss);
+  (room.misses ??= []).push({ playerId: player.id, loss, after: room.history.length });
+}
+
+/** What happens when the turn timer runs out. A missed trade is a free pass. */
 function timeUp(room) {
   if (room.phase === 'trading') {
     for (const p of room.players) {
@@ -196,6 +216,7 @@ function timeUp(room) {
     }
     return;
   }
+  penalize(room);
   if (room.phase === 'tightening') {
     // Once everyone has let the clock run out, the round ends with no trades.
     room.passes = (room.passes ?? 0) + 1;
@@ -304,6 +325,7 @@ export function viewFor(room, id) {
     decided: Object.keys(room.trades),
     yourTrade: room.trades[id] ?? null,
     result: room.result,
+    misses: room.misses ?? [],
   });
 }
 

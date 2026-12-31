@@ -244,6 +244,9 @@ button:not(:disabled):active { scale: 0.93; transition-duration: 0s; }
 .wave { position: absolute; border-radius: 50%; background: rgb(255 255 255 / 0.45); }
 .wave.dark { background: rgb(59 91 219 / 0.3); }
 .stamp.act { transition: none; }
+.penalty { position: fixed; inset: 0; z-index: 11; display: grid; place-content: center; text-align: center; pointer-events: none; color: var(--down); }
+.penalty strong { font-size: clamp(4.5rem, 24vw, 10rem); font-weight: 900; line-height: 1; letter-spacing: -0.04em; -webkit-text-stroke: 10px #fff; paint-order: stroke fill; }
+.penalty span { justify-self: center; margin-top: 8px; padding: 4px 14px; border-radius: 99px; background: var(--down); color: #fff; font-weight: 800; }
 
 @media (prefers-reduced-motion: reduce) {
   button { transition: none; }

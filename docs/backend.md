@@ -27,7 +27,7 @@ if (process.env.ENABLE_MARKET === "true") {
 copy remove each `export` keyword and add at the bottom:
 
 ```js
-module.exports = { QUESTIONS_PER_GAME, MAX_POINTS, MAX_PLAYERS, SIDES, pointsFor, settle, createRoom, addPlayer, removePlayer, apply, viewFor, skipAway, syncTimer, tick, newGame };
+module.exports = { QUESTIONS_PER_GAME, MAX_POINTS, MAX_PLAYERS, SIDES, pointsFor, settle, createRoom, addPlayer, removePlayer, apply, viewFor, skipAway, syncTimer, tick, newGame, MISS_FLOOR, MISS_SHARE, round2 };
 ```
 
 ## Schemas
@@ -102,6 +102,7 @@ const marketRoomSchema = new mongoose.Schema(
     seats: { type: [seat], default: [] },
     questions: { type: [question], default: [] },
     round: { type: Number, default: 0 },
+    misses: { type: [new mongoose.Schema({ playerId: String, loss: Number, after: Number }, { _id: false, id: false })], default: [] },
     openerIndex: { type: Number, default: 0 },
     turnId: { type: String, default: null },
     market: { type: new mongoose.Schema({ low: Number, high: Number, makerId: String }, sub), default: null },
@@ -235,7 +236,7 @@ get it back on return. Other players who leave the lobby give up their seat.
 any time and must also delete that player's seat. State includes `settings`, and
 `msLeft`, the time left on the turn (`null` when no timer is running).
 
-The room also stores `settings`, `passes`, `turnEndsAt` and `timerKey`. Call
+The room also stores `settings`, `misses` (this round's timer penalties), `passes`, `turnEndsAt` and `timerKey`. Call
 `tick(room, Date.now())` on every once-a-second check and before applying a move,
 and `syncTimer(room, Date.now())` after applying one.
 
@@ -285,7 +286,7 @@ player is connected, the seat is handed over at once. State includes `claims`
 2. After the reveal it is rescaled: `points = 100 × distance / |answer|`. A miss
    of 10% of the answer is 10 points, whether the answer is 40 or 40 million.
 3. Year questions use `points = 2 × years`. Store their unit as exactly `"year"`.
-4. Each trade is rounded to a whole number and capped at ±100. The maker gets the
+4. Each trade is rounded to the hundredth and capped at ±100. The maker gets the
    negated total, so every round sums to zero.
 
 An answer of 0 uses a divisor of 1, so avoid questions with answers at or near 0.

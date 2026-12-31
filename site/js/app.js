@@ -1,5 +1,5 @@
 import { LOCAL_SERVER_URL, SERVER_URL } from './config.js';
-import { MAX_POINTS, pointsFor } from './engine.js';
+import { MAX_POINTS, MISS_FLOOR, MISS_SHARE, pointsFor, round2 } from './engine.js';
 import * as fx from './fx.js';
 import { clearSession, connectOnline, fetchGames, rememberedSeats, savedSession } from './net.js';
 import * as scratchpad from './scratchpad.js';
@@ -46,10 +46,11 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 
+const plain = (n) => round2(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 // Thousands separators everywhere except on years.
-const fmt = (n) => (state.question?.unit === 'year' ? String(n) : n.toLocaleString('en-US', { maximumFractionDigits: 6 }));
+const fmt = (n) => (state.question?.unit === 'year' ? String(round2(n)) : plain(n));
 // Scores are never years, so they always get thousands separators.
-const signed = (n) => `${n > 0 ? '+' : ''}${n.toLocaleString('en-US', { maximumFractionDigits: 6 }).replace('-', '−')}`;
+const signed = (n) => `${n > 0 ? '+' : ''}${plain(n).replace('-', '−')}`;
 const nameOf = (id) => (id === me ? 'You' : state.players.find((p) => p.id === id)?.name ?? '?');
 
 // ---- connection -----------------------------------------------------------
@@ -69,6 +70,9 @@ const handlers = {
     entering = switching = null;
     // The list may have grown while this game was being played.
     if (next.phase === 'over' && state?.phase !== 'over') loadGames(true);
+    // Flash what the clock just cost you. Not on joining, when it is old news.
+    const seen = state?.round === next.round ? state.misses?.length ?? 0 : 0;
+    if (state) for (const miss of (next.misses ?? []).slice(seen)) if (miss.playerId === id) fx.penalty(miss.loss);
     savedSettings = next.settings;
     state = pendingSettings ? { ...next, settings: { ...next.settings, ...pendingSettings } } : next;
     me = id;
@@ -258,7 +262,8 @@ function rules() {
     ['Make a market', 'The opener picks a low and a high for the answer.'],
     ['Tighten or trade', 'Narrow the range and become its maker, buy if the answer is higher, or sell if it is lower. After the first trade, everyone but the maker buys, sells or passes.'],
     ['Settle', 'Above the range, buyers win and sellers lose the distance above it. Below it, sellers win and buyers lose the distance below. Inside, buyers lose the distance to the high end and sellers the distance to the low end. The maker takes the other side.'],
-    ['Score', `Every question counts the same: a miss is scored as a percentage of the answer, up to ${MAX_POINTS} points a trade. On year questions, each year is 2 points. A host can turn this off to score the plain distance.`],
+    ['Score', `Every question counts the same: a miss is scored as a percentage of the answer, up to ${MAX_POINTS} points a trade. On year questions, each year is 2 points. A host can turn this off to score the plain distance. Numbers go to two decimals.`],
+    ['Turn timer', `If it runs out while you have to open, tighten or trade a market, you lose ${MISS_FLOOR} points or ${MISS_SHARE * 100}% of your score, whichever is more. Once trading has started, running out is a free pass.`],
   ];
   return h('section', { class: 'rules' },
     h('h2', {}, 'How to play'),
@@ -286,6 +291,7 @@ function payouts(market, asMaker) {
 
   const input = h('input', {
     id: asMaker ? 'whatif-maker' : 'whatif', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Try a number', 'aria-label': 'Try an answer',
+    oninput: twoDecimals,
     // Enter must not submit the market form this table may sit in.
     onkeydown: (e) => e.key === 'Enter' && e.preventDefault(),
   });
@@ -459,10 +465,15 @@ function lobbyScreen() {
 // The game card keeps one height whoever is to move: the market box, the turn
 // line and the action area are always there, and only what is enabled changes.
 
-const plain = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 6 });
 const readNumber = (id) => {
   const text = document.getElementById(id)?.value.replace(/,/g, '').trim() ?? '';
-  return text === '' ? NaN : Number(text);
+  return text === '' ? NaN : round2(Number(text));
+};
+
+// Stops a third decimal from being typed or pasted.
+const twoDecimals = (e) => {
+  const cut = e.target.value.replace(/^(\s*-?[\d,]*\.\d{2})\d+\s*$/, '$1');
+  if (cut !== e.target.value) e.target.value = cut;
 };
 
 function quote() {
@@ -492,7 +503,7 @@ function payoutTable() {
 function marketForm({ label, mine, cancel }) {
   const input = (id, text) => h('label', { class: 'boxed' },
     h('span', { class: 'label' }, text),
-    h('input', { id, autocomplete: 'off', disabled: !mine }));
+    h('input', { id, inputmode: 'decimal', autocomplete: 'off', disabled: !mine, oninput: twoDecimals }));
   const form = h('form', {
     class: 'market',
     onsubmit: (e) => {
@@ -584,7 +595,9 @@ function standings() {
   const deltas = state.result?.deltas;
   const tone = (n) => (n > 0 ? 'up' : n < 0 ? 'down' : '');
   const rows = [...state.players].sort((a, b) => b.score - a.score).map((p) => {
-    const delta = deltas && (deltas[p.id] ?? 0);
+    // This round: the settlement, less anything lost to the clock.
+    const lost = (state.misses ?? []).filter((m) => m.playerId === p.id).reduce((sum, m) => sum + m.loss, 0);
+    const delta = deltas || lost ? round2((deltas?.[p.id] ?? 0) - lost) : null;
     return h('li', { class: p.id === state.turnId ? 'turn' : '' },
       avatar(p),
       h('span', { class: 'who' }, p.name,
@@ -592,7 +605,7 @@ function standings() {
         p.id === me && h('small', {}, 'you'),
         p.id === state.market?.makerId && h('small', { class: 'mm' }, 'maker'),
         !p.connected && h('small', {}, 'away')),
-      h('b', { class: tone(delta) }, deltas ? signed(delta) : '—'),
+      h('b', { class: tone(delta) }, delta === null ? '—' : signed(delta)),
       h('b', { class: tone(p.score) }, signed(p.score)),
       state.hostId === me && state.phase !== 'over' && h('span', { class: 'slot' }, kickButton(p)));
   });
@@ -609,7 +622,12 @@ function standings() {
 function orderFlow() {
   const { history, firstTrade, result, market } = state;
   const side = (s) => (s === 'buy' ? `Buy @ ${fmt(market.high)}` : s === 'sell' ? `Sell @ ${fmt(market.low)}` : 'Pass');
-  const moves = history.map((m, i) => [m.playerId, `${i ? 'Tighten' : 'Open'} ${fmt(m.low)} – ${fmt(m.high)}`, '']);
+  const missed = (after) => (state.misses ?? []).filter((m) => m.after === after)
+    .map((m) => [m.playerId, `Out of time ${signed(-m.loss)}`, 'sell']);
+  const moves = [...missed(0), ...history.flatMap((m, i) => [
+    [m.playerId, `${i ? 'Tighten' : 'Open'} ${fmt(m.low)} – ${fmt(m.high)}`, ''],
+    ...missed(i + 1),
+  ])];
   if (firstTrade) {
     moves.push([firstTrade.playerId, side(firstTrade.side), firstTrade.side]);
     const others = (result ? Object.keys(result.trades) : state.decided).filter((id) => id !== firstTrade.playerId);

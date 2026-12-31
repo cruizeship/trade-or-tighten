@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addPlayer, apply, createRoom, newGame, pointsFor, removePlayer, settle, skipAway, tick, viewFor } from '../site/js/engine.js';
+import { addPlayer, apply, createRoom, newGame, pointsFor, removePlayer, round2, settle, skipAway, tick, viewFor } from '../site/js/engine.js';
 
 // Small, large, decimal, negative and year answers.
 const QUESTIONS = [
@@ -24,8 +24,8 @@ const trade = (room, id, side) => apply(room, id, { type: 'trade', side });
 
 test('settlement matches the rules table', () => {
   for (const [answer, buy, sell, maker] of [
-    [120, 17, -17, 0], [101, 1, -1, 0], [100, 0, -50, 50],
-    [70, -43, -29, 72], [50, -100, 0, 100], [30, -67, 67, 0],
+    [120, 16.67, -16.67, 0], [101, 0.99, -0.99, 0], [100, 0, -50, 50],
+    [70, -42.86, -28.57, 71.43], [50, -100, 0, 100], [30, -66.67, 66.67, 0],
   ]) {
     assert.deepEqual(settle(market, answer, { b: 'buy', s: 'sell', h: 'hold' }, 'x'),
       { m: maker, b: buy, s: sell, h: 0 }, `answer ${answer}`);
@@ -65,7 +65,7 @@ test('first trade closes the market; reveal once all have decided', () => {
   assert.ok(!('answer' in viewFor(room, 'p2').question));
   trade(room, 'p2', 'hold');
   assert.equal(room.phase, 'reveal');
-  assert.deepEqual(room.players.map((p) => p.score), [-17, 17, 0]);
+  assert.deepEqual(room.players.map((p) => p.score), [-16.67, 16.67, 0]);
 });
 
 test('the opener rotates and the game ends', () => {
@@ -135,7 +135,7 @@ test('every round finishes and scores sum to zero', () => {
       assert.ok((moves += 1) < 200, 'round did not finish');
     }
     const total = Object.values(room.result.deltas).reduce((a, b) => a + b, 0);
-    assert.equal(total, 0, 'scores are zero-sum');
+    assert.equal(round2(total), 0, 'scores are zero-sum');
   }
 });
 
@@ -168,7 +168,7 @@ test('the turn timer passes turns, holds for late traders and ends a stalled rou
   assert.equal(room.turnId, 'p0');
   tick(room, 31000);
   assert.equal(room.phase, 'reveal');
-  assert.deepEqual(room.players.map((p) => p.score), [0, 0, 0]);
+  assert.deepEqual(room.players.map((p) => p.score), [-20, 0, -10]); // three missed turns
   assert.equal(room.turnEndsAt, null);
 });
 
@@ -226,4 +226,57 @@ test('the top score wins the game, and wins carry into the next one', () => {
   assert.deepEqual(room.players.map((p) => [p.score, p.wins]), [[0, 0], [0, 1]]);
   play(90, 100); // buying at the answer scores 0 for both, so nobody wins
   assert.deepEqual(room.players.map((p) => p.wins), [0, 1]);
+});
+
+test('missing a market turn costs 10 points or 5%, whichever is more, missing a trade does not', () => {
+  const room = game(3);
+  apply(room, 'p0', { type: 'kick', playerId: 'p2' });
+  addScore(room, { p0: 333.33, p1: -50 });
+  room.settings.turnSeconds = 10;
+  tick(room, 0);
+  tick(room, 10000); // p0 misses the opening
+  assert.equal(room.players[0].score, 316.66); // 5% of 333.33
+  open(room, 'p1', 50, 100);
+  tick(room, 11000);
+  tick(room, 21000); // p0 neither tightens nor trades, which ends the round
+  assert.equal(room.phase, 'reveal');
+  assert.equal(room.players[0].score, 300.83);
+  assert.deepEqual(viewFor(room, 'p0').misses, [{ playerId: 'p0', loss: 16.67, after: 0 }, { playerId: 'p0', loss: 15.83, after: 1 }]);
+
+  apply(room, 'p0', { type: 'next' });
+  assert.deepEqual(room.misses, []);
+  tick(room, 30000);
+  tick(room, 40000); // p1 is below zero and still loses points
+  assert.equal(room.players[1].score, -60);
+
+  open(room, 'p0', 1, 2);
+  trade(room, 'p1', 'buy');
+  assert.equal(room.phase, 'reveal');
+
+  const fresh = game(2);
+  fresh.settings.turnSeconds = 10;
+  tick(fresh, 0);
+  tick(fresh, 10000);
+  assert.equal(fresh.players[0].score, -10); // nothing to take a share of
+
+  const late = game(3);
+  addScore(late, { p2: 40 });
+  late.settings.turnSeconds = 10;
+  open(late, 'p0', 50, 100);
+  trade(late, 'p1', 'buy');
+  tick(late, 0);
+  tick(late, 10000); // p2 is passed for free
+  assert.equal(late.result.trades.p2, 'hold');
+  assert.equal(late.players[2].score, 40);
+});
+
+const addScore = (room, scores) => room.players.forEach((p) => { p.score = scores[p.id] ?? p.score; });
+
+test('numbers are kept to two decimals', () => {
+  assert.equal(round2(1.005), 1.01);
+  assert.equal(round2(-1.005), -1.01);
+  const room = game();
+  open(room, 'p0', 1.23456, 9.999);
+  assert.deepEqual([room.market.low, room.market.high], [1.23, 10]);
+  assert.throws(() => open(room, 'p1', 1.2349, 9.9999), /narrower/);
 });

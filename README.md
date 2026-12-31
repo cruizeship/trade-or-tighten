@@ -52,8 +52,12 @@ After the reveal, each result is rescaled so every question weighs the same:
 100 × distance ÷ answer (2 points per year on year questions), capped at ±100.
 
 The host can turn this rescaling off. In the lobby they can also set a turn
-timer and remove players. When time runs out, the turn passes, or an undecided
-trader passes.
+timer and remove players.
+
+If the timer runs out while you have to open, tighten or trade a market, the turn
+moves on and you lose 10 points or 5% of your score, whichever is more. Once
+trading has started, an undecided trader is passed for free. All numbers are kept
+to two decimals.
 
 The maker's score is the opposite of all traders combined. Passing scores 0.
 The opening turn rotates each question.

@@ -66,6 +66,28 @@ function slam(button) {
   shake(button.closest('.card'));
 }
 
+/** A big red “−x” over the screen, for the player the clock just caught. */
+export function penalty(loss) {
+  const el = document.createElement('div');
+  el.className = 'penalty';
+  el.setAttribute('role', 'alert');
+  const amount = document.createElement('strong');
+  amount.textContent = `−${loss.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+  const why = document.createElement('span');
+  why.textContent = 'Out of time';
+  el.append(amount, why);
+  document.body.append(el);
+  // The number is news, so it shows even with reduced motion: it just holds still.
+  const size = (scale) => (still.matches ? 1 : scale);
+  el.animate([
+    { opacity: 0, scale: size(0.4) },
+    { opacity: 1, scale: size(1.15), offset: 0.12 },
+    { opacity: 1, scale: 1, offset: 0.2 },
+    { opacity: 1, scale: 1, offset: 0.8 },
+    { opacity: 0, scale: size(0.9) },
+  ], { duration: 2000, easing: 'ease-out' }).finished.finally(() => el.remove());
+}
+
 // Capture phase: this runs before the button's own handler redraws the screen.
 document.addEventListener('click', (event) => {
   const button = event.target.closest?.('button.act, button.pill');
