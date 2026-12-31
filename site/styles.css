@@ -164,8 +164,10 @@ nav .chip { background: #fff; border-color: #fff; color: var(--ink); letter-spac
 .panel .who small { margin-left: 6px; font-size: 0.75rem; font-weight: 600; color: var(--soft); }
 .panel .who .mm { color: #8a6100; }
 .panel li b { font-variant-numeric: tabular-nums; }
-.panel ul li b { flex: none; min-width: 3.2em; text-align: right; }
+/* rem, not em, so the smaller header lines up with the numbers under it */
+.panel ul li b { flex: none; width: 5.5rem; min-width: max-content; text-align: right; }
 .panel .head b { font-weight: 600; }
+.panel b.short { cursor: help; }
 .panel .turn .who { font-weight: 800; }
 .panel .slot { width: 20px; flex: none; color: var(--down); }
 .panel ol li { min-height: 36px; font-size: 0.9rem; }

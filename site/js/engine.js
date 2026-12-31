@@ -9,9 +9,10 @@ const MAX_TURN_SECONDS = 3600;
 
 export const QUESTIONS_PER_GAME = 5;
 export const MAX_POINTS = 100; // per trade, per round
-// Missing a turn costs the larger of these.
-export const MISS_FLOOR = 10; // points, so a score of zero or less still pays
-export const MISS_SHARE = 0.05; // of your score
+// Missing a turn costs MISS_FLOOR points. With raw scores, which have no fixed
+// size, it costs MISS_SHARE of your score when that is more.
+export const MISS_FLOOR = 10;
+export const MISS_SHARE = 0.1;
 
 /** Every number in the game is kept to the hundredth; halves round away from zero. */
 export function round2(n) {
@@ -203,7 +204,8 @@ function kick(room, id, targetId) {
 /** Letting the clock run out on a market costs points. */
 function penalize(room) {
   const player = room.players.find((p) => p.id === room.turnId);
-  const loss = Math.max(MISS_FLOOR, round2(player.score * MISS_SHARE));
+  const normalize = room.settings?.normalize ?? true;
+  const loss = normalize ? MISS_FLOOR : Math.max(MISS_FLOOR, round2(player.score * MISS_SHARE));
   player.score = round2(player.score - loss);
   (room.misses ??= []).push({ playerId: player.id, loss, after: room.history.length });
 }

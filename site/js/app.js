@@ -51,6 +51,16 @@ const plain = (n) => round2(n).toLocaleString('en-US', { maximumFractionDigits: 
 const fmt = (n) => (state.question?.unit === 'year' ? String(round2(n)) : plain(n));
 // Scores are never years, so they always get thousands separators.
 const signed = (n) => `${n > 0 ? '+' : ''}${plain(n).replace('-', '−')}`;
+// From 10,000 a score is shortened to K, M, B or T; hovering shows all of it.
+const UNITS = [['T', 1e12], ['B', 1e9], ['M', 1e6], ['K', 1e3]];
+function scoreCell(n, tone) {
+  if (Math.abs(n) < 1e4) return h('b', { class: tone }, signed(n));
+  // Judge by the rounded figure, so 999,999 reads as 1M and not 1,000K.
+  let i = UNITS.findIndex(([, size]) => Math.abs(n) >= size);
+  if (i > 0 && Math.abs(round2(n / UNITS[i][1])) >= 1000) i -= 1;
+  const [letter, size] = UNITS[i];
+  return h('b', { class: `${tone} short`, title: signed(n), 'aria-label': signed(n) }, `${signed(n / size)}${letter}`);
+}
 const nameOf = (id) => (id === me ? 'You' : state.players.find((p) => p.id === id)?.name ?? '?');
 
 // ---- connection -----------------------------------------------------------
@@ -263,7 +273,7 @@ function rules() {
     ['Tighten or trade', 'Narrow the range and become its maker, buy if the answer is higher, or sell if it is lower. After the first trade, everyone but the maker buys, sells or passes.'],
     ['Settle', 'Above the range, buyers win and sellers lose the distance above it. Below it, sellers win and buyers lose the distance below. Inside, buyers lose the distance to the high end and sellers the distance to the low end. The maker takes the other side.'],
     ['Score', `Every question counts the same: a miss is scored as a percentage of the answer, up to ${MAX_POINTS} points a trade. On year questions, each year is 2 points. A host can turn this off to score the plain distance. Numbers go to two decimals.`],
-    ['Turn timer', `If it runs out while you have to open, tighten or trade a market, you lose ${MISS_FLOOR} points or ${MISS_SHARE * 100}% of your score, whichever is more. Once trading has started, running out is a free pass.`],
+    ['Turn timer', `If it runs out while you have to open, tighten or trade a market, you lose ${MISS_FLOOR} points. With normalized scores off, it is ${MISS_FLOOR} points or ${MISS_SHARE * 100}% of your score, whichever is more. Once trading has started, running out is a free pass.`],
   ];
   return h('section', { class: 'rules' },
     h('h2', {}, 'How to play'),
@@ -605,15 +615,15 @@ function standings() {
         p.id === me && h('small', {}, 'you'),
         p.id === state.market?.makerId && h('small', { class: 'mm' }, 'maker'),
         !p.connected && h('small', {}, 'away')),
-      h('b', { class: tone(delta) }, delta === null ? '—' : signed(delta)),
-      h('b', { class: tone(p.score) }, signed(p.score)),
+      delta === null ? h('b', {}, '—') : scoreCell(delta, tone(delta)),
+      scoreCell(p.score, tone(p.score)),
       state.hostId === me && state.phase !== 'over' && h('span', { class: 'slot' }, kickButton(p)));
   });
   return h('section', { class: 'panel' },
     h('h2', {}, 'Standings'),
     h('ul', {},
       h('li', { class: 'head' },
-        h('span', { class: 'who' }, 'Player'), h('b', {}, 'Round'), h('b', {}, 'Game'),
+        h('span', { class: 'who' }, 'Player'), h('b', {}, 'Round'), h('b', {}, 'Total'),
         state.hostId === me && state.phase !== 'over' && h('span', { class: 'slot' })),
       rows));
 }

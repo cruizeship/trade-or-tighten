@@ -228,20 +228,20 @@ test('the top score wins the game, and wins carry into the next one', () => {
   assert.deepEqual(room.players.map((p) => p.wins), [0, 1]);
 });
 
-test('missing a market turn costs 10 points or 5%, whichever is more, missing a trade does not', () => {
+test('missing a market turn costs 10 points, missing a trade does not, missing a trade does not', () => {
   const room = game(3);
   apply(room, 'p0', { type: 'kick', playerId: 'p2' });
   addScore(room, { p0: 333.33, p1: -50 });
   room.settings.turnSeconds = 10;
   tick(room, 0);
   tick(room, 10000); // p0 misses the opening
-  assert.equal(room.players[0].score, 316.66); // 5% of 333.33
+  assert.equal(room.players[0].score, 323.33); // flat, however high the score
   open(room, 'p1', 50, 100);
   tick(room, 11000);
   tick(room, 21000); // p0 neither tightens nor trades, which ends the round
   assert.equal(room.phase, 'reveal');
-  assert.equal(room.players[0].score, 300.83);
-  assert.deepEqual(viewFor(room, 'p0').misses, [{ playerId: 'p0', loss: 16.67, after: 0 }, { playerId: 'p0', loss: 15.83, after: 1 }]);
+  assert.equal(room.players[0].score, 313.33);
+  assert.deepEqual(viewFor(room, 'p0').misses, [{ playerId: 'p0', loss: 10, after: 0 }, { playerId: 'p0', loss: 10, after: 1 }]);
 
   apply(room, 'p0', { type: 'next' });
   assert.deepEqual(room.misses, []);
@@ -279,4 +279,15 @@ test('numbers are kept to two decimals', () => {
   open(room, 'p0', 1.23456, 9.999);
   assert.deepEqual([room.market.low, room.market.high], [1.23, 10]);
   assert.throws(() => open(room, 'p1', 1.2349, 9.9999), /narrower/);
+});
+
+test('with raw scores, a missed turn costs 10 points or 10%, whichever is more', () => {
+  for (const [score, after] of [[-500, -510], [0, -10], [50, 40], [333.33, 300]]) {
+    const room = game(2);
+    addScore(room, { p0: score });
+    Object.assign(room.settings, { turnSeconds: 10, normalize: false });
+    tick(room, 0);
+    tick(room, 10000);
+    assert.equal(room.players[0].score, after, `from ${score}`);
+  }
 });
