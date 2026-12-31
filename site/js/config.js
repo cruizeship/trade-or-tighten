@@ -1,4 +1,4 @@
-// The game server's base address, without a trailing /api/market. It must be
-// https for the GitHub Pages site to reach it. To use a local backend instead,
-// open the site on localhost with ?server=http://localhost:9000
+// The game server's base address, without a trailing /api/market. The deployed
+// one must be https for the GitHub Pages site to reach it.
+export const LOCAL_SERVER_URL = 'http://localhost:9000'; // used when the site runs on localhost
 export const SERVER_URL = 'https://retune-backend.herokuapp.com';

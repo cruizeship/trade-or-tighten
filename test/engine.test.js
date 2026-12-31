@@ -91,13 +91,20 @@ test('away players are skipped', () => {
   assert.equal(room.phase, 'reveal');
 });
 
-test('leaving the lobby frees the seat and passes on host', () => {
+test('leaving the lobby frees the seat, except the creator’s', () => {
   const room = createRoom('T', { number: 1, questions: [] });
   addPlayer(room, 'a', 'A');
   addPlayer(room, 'b', 'B');
+  addPlayer(room, 'c', 'C');
+  removePlayer(room, 'c');
+  assert.deepEqual(room.players.map((p) => p.id), ['a', 'b']);
+
   removePlayer(room, 'a');
+  assert.equal(room.players.length, 2);
+  skipAway(room, new Set(['a']));
   assert.equal(room.hostId, 'b');
-  assert.equal(room.players.length, 1);
+  skipAway(room, new Set());
+  assert.equal(room.hostId, 'a');
 });
 
 // A legal move at random: open wide, sometimes tighten, otherwise take a side.
@@ -200,4 +207,23 @@ test('the host can load another game once one is over', () => {
   assert.deepEqual(room.players.map((p) => [p.id, p.score]), [['p0', 0], ['p1', 0]]);
   apply(room, 'p0', { type: 'start' });
   assert.equal(viewFor(room, 'p0').question.id, 's');
+});
+
+test('the top score wins the game, and wins carry into the next one', () => {
+  const game = { number: 1, questions: [{ id: 'q', text: 'Q', unit: 'things', answer: 100 }] };
+  const room = createRoom('T', game);
+  addPlayer(room, 'a', 'A');
+  addPlayer(room, 'b', 'B');
+  const play = (low, high) => {
+    apply(room, 'a', { type: 'start', round: 0 });
+    apply(room, 'a', { type: 'set_market', round: 0, low, high });
+    apply(room, 'b', { type: 'trade', round: 0, side: 'buy' });
+    apply(room, 'a', { type: 'next', round: 0 });
+  };
+  play(10, 20); // B buys far below the answer, so B wins
+  assert.deepEqual(room.players.map((p) => p.wins), [0, 1]);
+  newGame(room, 'a', game);
+  assert.deepEqual(room.players.map((p) => [p.score, p.wins]), [[0, 0], [0, 1]]);
+  play(90, 100); // buying at the answer scores 0 for both, so nobody wins
+  assert.deepEqual(room.players.map((p) => p.wins), [0, 1]);
 });

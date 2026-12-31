@@ -53,6 +53,7 @@ export function connectOnline({ url, hello, onState, onError, onStatus, onGone, 
   let version = -1;
   let failures = 0;
   let phase = null;
+  let creatorId = null;
 
   function show(state) {
     // Never go back to an older version.
@@ -65,6 +66,7 @@ export function connectOnline({ url, hello, onState, onError, onStatus, onGone, 
     if (next === shown) return;
     shown = next;
     phase = state.phase;
+    creatorId = state.creatorId;
     remember({ ...session, name: state.players.find((p) => p.id === session.playerId)?.name });
     onState(state, session.playerId);
   }
@@ -174,9 +176,18 @@ export function connectOnline({ url, hello, onState, onError, onStatus, onGone, 
     },
     close,
     leave() {
-      if (connected()) socket.send(JSON.stringify({ type: 'leave' }));
-      // Leaving between games gives the seat up; mid-game it can be taken back.
-      if (session && (phase === 'lobby' || phase === 'over')) forgetSeat(session);
+      if (connected()) {
+        socket.send(JSON.stringify({ type: 'leave' }));
+        // The server closes the connection once it has handled this. Closing
+        // from here straight away can make it throw the message away.
+        const leaving = socket;
+        socket = null;
+        setTimeout(() => leaving.close(), 3000);
+      }
+      // Leaving between games gives the seat up, except the room creator's.
+      // Mid-game anyone can take theirs back.
+      const betweenGames = phase === 'lobby' || phase === 'over';
+      if (session && betweenGames && session.playerId !== creatorId) forgetSeat(session);
       clearSession();
       close();
     },

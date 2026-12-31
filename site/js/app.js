@@ -1,15 +1,16 @@
-import { SERVER_URL } from './config.js';
+import { LOCAL_SERVER_URL, SERVER_URL } from './config.js';
 import { MAX_POINTS, pointsFor } from './engine.js';
+import * as fx from './fx.js';
 import { clearSession, connectOnline, fetchGames, rememberedSeats, savedSession } from './net.js';
 import * as scratchpad from './scratchpad.js';
 
 const root = document.getElementById('app');
 
-// ?server= overrides the address during local development only, so that a
-// shared link to the live site cannot point players at another server.
+// A site running on localhost uses the local backend. ?server= overrides that
+// there only, so a shared link to the live site cannot point players elsewhere.
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 const params = new URLSearchParams(location.search);
-const serverUrl = (isLocal && params.get('server')) || SERVER_URL;
+const serverUrl = isLocal ? params.get('server') || LOCAL_SERVER_URL : SERVER_URL;
 // An invite link carries ?room=CODE and opens straight on the Join tab.
 const invited = (params.get('room') ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 
@@ -165,8 +166,9 @@ function online(hello) {
 
 const seats = () => rememberedSeats().filter((s) => s.url === serverUrl);
 
+// Only the latest room is offered: seats are remembered newest first.
 function rejoinButtons() {
-  return seats().map((seat) => h('button', {
+  return seats().slice(0, 1).map((seat) => h('button', {
     type: 'button', class: `pill rejoin${entering === seat.code ? ' busy' : ''}`,
     onclick: () => entering === null && playOnline({ type: 'rejoin', seat }),
   }, `Rejoin ${seat.code}${seat.name ? ` as ${seat.name}` : ''}`));
@@ -370,6 +372,11 @@ function kickButton(player) {
 const avatar = (player) => h('span', { class: `avatar a${state.players.indexOf(player) % 8}`, 'aria-hidden': 'true' },
   player.name.slice(0, 2).toUpperCase());
 
+// Games this player has won since joining the room.
+const winsBadge = ({ wins }) => wins > 0 && h('span', {
+  class: 'wins', title: `${wins} ${wins === 1 ? 'game' : 'games'} won`, 'aria-label': `${wins} ${wins === 1 ? 'game' : 'games'} won`,
+}, `★ ${wins}`);
+
 const inviteButton = (label) => h('button', {
   id: 'copy', type: 'button', class: 'chip invite', title: 'Copy invite link',
   'aria-label': copied ? 'Invite link copied' : `Copy invite link for room ${state.code}`, onclick: copyLink,
@@ -443,7 +450,7 @@ function lobbyScreen() {
       inviteButton('Invite link')),
     h('p', { class: 'label' }, `Turn order · ${count} ${count === 1 ? 'player' : 'players'}`),
     h('ul', { class: 'roster' }, state.players.map((p) =>
-      h('li', {}, avatar(p), p.name, p.id === state.hostId && h('small', {}, 'host'), kickButton(p)))),
+      h('li', {}, avatar(p), p.name, winsBadge(p), p.id === state.hostId && h('small', {}, 'host'), !p.connected && h('small', {}, 'away'), kickButton(p)))),
     settingsPanel(),
     host && h('button', { class: 'pill solid wide', disabled: count < 2, onclick: () => { flushSettings(); send({ type: 'start' }); } }, 'Start game'),
     host && count < 2 && h('p', { class: 'note' }, 'You need at least 2 players.'));
@@ -581,6 +588,7 @@ function standings() {
     return h('li', { class: p.id === state.turnId ? 'turn' : '' },
       avatar(p),
       h('span', { class: 'who' }, p.name,
+        winsBadge(p),
         p.id === me && h('small', {}, 'you'),
         p.id === state.market?.makerId && h('small', { class: 'mm' }, 'maker'),
         !p.connected && h('small', {}, 'away')),
@@ -677,6 +685,7 @@ function render() {
         h('button', { id: 'pad-toggle', type: 'button', class: 'chip', onclick: scratchpad.toggle }, 'Scratchpad'))),
     ...screen,
   ].filter(Boolean));
+  fx.shake(root.querySelector('.card.play'));
   root.querySelector('.banner.error')?.scrollIntoView({ block: 'nearest' });
 
   if (keep) {

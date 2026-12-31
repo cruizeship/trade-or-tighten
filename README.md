@@ -12,9 +12,9 @@ Plain HTML, CSS and JavaScript with no build step.
 npm start
 ```
 
-Then open http://localhost:8321. The site talks to the backend named in
-[`site/js/config.js`](site/js/config.js). To use a local one instead, open
-http://localhost:8321/?server=http://localhost:9000. Games come from that server,
+Then open http://localhost:8321. On localhost the site talks to a backend at
+`http://localhost:9000`, and `?server=` points it somewhere else. Deployed, it
+uses `SERVER_URL` in [`site/js/config.js`](site/js/config.js). Games come from that server,
 which offers a sample game while it has none of its own. To play alone, host a
 game and join it from other tabs.
 

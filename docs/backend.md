@@ -27,7 +27,7 @@ if (process.env.ENABLE_MARKET === "true") {
 copy remove each `export` keyword and add at the bottom:
 
 ```js
-module.exports = { QUESTIONS_PER_GAME, MAX_POINTS, MAX_PLAYERS, SIDES, pointsFor, settle, createRoom, addPlayer, removePlayer, apply, viewFor, skipAway, syncTimer, tick };
+module.exports = { QUESTIONS_PER_GAME, MAX_POINTS, MAX_PLAYERS, SIDES, pointsFor, settle, createRoom, addPlayer, removePlayer, apply, viewFor, skipAway, syncTimer, tick, newGame };
 ```
 
 ## Schemas
@@ -82,7 +82,7 @@ const question = new mongoose.Schema({ id: String, text: String, unit: String, a
 
 // Sent to clients as-is: never put secrets in here.
 const player = new mongoose.Schema(
-  { id: String, name: String, score: { type: Number, default: 0 }, connected: { type: Boolean, default: true } },
+  { id: String, name: String, score: { type: Number, default: 0 }, wins: { type: Number, default: 0 }, connected: { type: Boolean, default: true } },
   sub
 );
 
@@ -192,7 +192,7 @@ Every action carries `round`. Reject with `409` if it differs from the room's.
 
 `new_game` is for the host once the phase is `over`. It loads that game into the
 same room and returns everyone to the lobby with scores at 0, keeping the code,
-seats and settings. Players who left on purpose are dropped, along with their
+seats, settings and each player's `wins`. Players who left on purpose are dropped, along with their
 seats. Reject unpublished or unknown games with `404`.
 
 ### State
@@ -208,7 +208,7 @@ The return value of `viewFor(room, playerId)`, plus `version`:
   "phase": "tightening",
   "round": 0,
   "totalRounds": 5,
-  "players": [{ "id": "p1", "name": "Sam", "score": 0, "connected": true }],
+  "players": [{ "id": "p1", "name": "Sam", "score": 0, "wins": 0, "connected": true }],
   "question": { "id": "…", "text": "…", "unit": "bones" }, // null in the lobby; never has the answer
   "turnId": "p2",                                          // null while trading and at reveal
   "market": { "low": 50, "high": 100, "makerId": "p1" },   // or null
@@ -226,6 +226,10 @@ The return value of `viewFor(room, playerId)`, plus `version`:
 { "type": "settings", "round": 0, "turnSeconds": 30, "normalize": true }
 { "type": "kick", "round": 0, "playerId": "p3" }
 ```
+
+**The creator** (`creatorId`, the first player) keeps their seat when they leave,
+even in the lobby. Someone else stands in as host while they are gone, and they
+get it back on return. Other players who leave the lobby give up their seat.
 
 `settings` is lobby only; `turnSeconds` is `0` (off) or 5 to 3600. `kick` works at
 any time and must also delete that player's seat. State includes `settings`, and

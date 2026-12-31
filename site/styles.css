@@ -113,6 +113,7 @@ button.busy::after { content: ""; position: absolute; inset: 0; margin: auto; wi
 .roster { display: flex; flex-wrap: wrap; gap: 8px; }
 .roster li { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 99px; background: #fff; color: var(--ink); font-weight: 600; }
 .roster small { font-weight: 400; color: var(--soft); }
+.wins { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 99px; background: #ffe7a3; color: var(--ink); font-size: 0.7rem; font-weight: 800; white-space: nowrap; }
 .avatar { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: 0.7rem; font-weight: 800; color: var(--ink); background: #ffd9cc; }
 .a1 { background: #d8def9; } .a2 { background: #cdeedc; } .a3 { background: #ffeeb0; } .a4 { background: #ecd8f4; } .a5 { background: #cdecef; } .a6 { background: #f7d3e2; } .a7 { background: #e2e0da; }
 .kick { border: 0; background: none; padding: 2px 4px; color: inherit; font-size: 0.85rem; line-height: 1; opacity: 0.6; }
@@ -229,4 +230,22 @@ nav .chip { background: #fff; border-color: #fff; color: var(--ink); letter-spac
   .paper { border-right: 0; border-bottom: 1px solid #eceae3; height: 168px; }
   .calc { padding: 14px; }
   .keys { grid-template-columns: repeat(4, 56px); grid-auto-rows: 56px; gap: 10px 16px; }
+}
+
+/* press: every button snaps in and springs back; the big ones sit on a ledge */
+button { transition: scale 0.35s cubic-bezier(0.3, 2.4, 0.5, 1), translate 0.12s, box-shadow 0.12s; }
+button:not(:disabled):active { scale: 0.93; transition-duration: 0s; }
+.act, .pill { --ledge: rgb(0 0 0 / 0.22); box-shadow: 0 4px 0 var(--ledge); }
+.act.solid, .pill.solid { --ledge: #aab6ec; }
+.act.dark { --ledge: #000; }
+.card .rejoin { --ledge: #d3b33c; }
+.act:not(:disabled):active, .pill:not(:disabled):active { scale: 0.97; translate: 0 3px; box-shadow: 0 1px 0 var(--ledge); }
+.act:disabled, .pill:disabled { box-shadow: none; }
+.wave { position: absolute; border-radius: 50%; background: rgb(255 255 255 / 0.45); }
+.wave.dark { background: rgb(59 91 219 / 0.3); }
+.stamp.act { transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+  button:not(:disabled):active { scale: 1; translate: none; }
 }

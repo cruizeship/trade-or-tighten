@@ -1,113 +1,123 @@
 [
-  {
-    "number": 1,
-    "title": "Bodies, keys and towers",
-    "publishAt": "2026-12-30T00:00:00.000Z",
-    "questions": [
-      {
-        "text": "How many bones are in an adult human body?",
-        "unit": "bones",
-        "answer": 206,
-        "spread": 25
-      },
-      {
-        "text": "How many keys does a standard modern piano have?",
-        "unit": "keys",
-        "answer": 88,
-        "spread": 8
-      },
-      {
-        "text": "How tall is the Eiffel Tower, including antennas?",
-        "unit": "metres",
-        "answer": 330,
-        "spread": 35
-      },
-      {
-        "text": "In what year did the Berlin Wall fall?",
-        "unit": "year",
-        "answer": 1989,
-        "spread": 4
-      },
-      {
-        "text": "How high is the summit of Mount Everest above sea level?",
-        "unit": "metres",
-        "answer": 8849,
-        "spread": 400
-      }
-    ]
-  },
-  {
-    "number": 2,
-    "title": "Peaks, sound and ships",
-    "publishAt": "2026-12-30T00:00:00.000Z",
-    "questions": [
-      {
-        "text": "How many countries in Africa are United Nations members?",
-        "unit": "countries",
-        "answer": 54,
-        "spread": 6
-      },
-      {
-        "text": "How fast does sound travel in dry air at 20 °C?",
-        "unit": "metres per second",
-        "answer": 343,
-        "spread": 40
-      },
-      {
-        "text": "In what year did the Titanic sink?",
-        "unit": "year",
-        "answer": 1912,
-        "spread": 5
-      },
-      {
-        "text": "How many minutes are there in one week?",
-        "unit": "minutes",
-        "answer": 10080,
-        "spread": 900
-      },
-      {
-        "text": "How many days does Mars take to orbit the Sun?",
-        "unit": "Earth days",
-        "answer": 687,
-        "spread": 90
-      }
-    ]
-  },
-  {
-    "number": 3,
-    "title": "Heights and distances",
-    "publishAt": "2026-12-30T00:00:00.000Z",
-    "questions": [
-      {
-        "text": "What is the average distance from Earth to the Moon?",
-        "unit": "thousand km",
-        "answer": 384,
-        "spread": 50
-      },
-      {
-        "text": "How many elements are on the periodic table?",
-        "unit": "elements",
-        "answer": 118,
-        "spread": 8
-      },
-      {
-        "text": "How tall is the Statue of Liberty from the ground to the torch?",
-        "unit": "metres",
-        "answer": 93,
-        "spread": 18
-      },
-      {
-        "text": "How many dots are on a pair of standard dice?",
-        "unit": "dots",
-        "answer": 42,
-        "spread": 6
-      },
-      {
-        "text": "In what year did the first iPhone go on sale?",
-        "unit": "year",
-        "answer": 2007,
-        "spread": 1.5
-      }
-    ]
-  }
+ {
+  "number": 1,
+  "title": "Bodies, keys and towers",
+  "publishAt": "2026-12-30T00:00:00.000Z",
+  "questions": [
+   {
+    "text": "How many bones are in an adult human body?",
+    "unit": "bones",
+    "answer": 206,
+    "spread": 25
+   },
+   {
+    "text": "How many keys does a standard modern piano have?",
+    "unit": "keys",
+    "answer": 88,
+    "spread": 8
+   },
+   {
+    "text": "How tall is the Eiffel Tower, including antennas?",
+    "unit": "meters",
+    "answer": 330,
+    "spread": 35,
+    "source": "https://en.wikipedia.org/wiki/Eiffel_Tower"
+   },
+   {
+    "text": "In what year did the Berlin Wall fall?",
+    "unit": "year",
+    "answer": 1989,
+    "spread": 4,
+    "source": "https://en.wikipedia.org/wiki/Berlin_Wall"
+   },
+   {
+    "text": "How high is the summit of Mount Everest above sea level?",
+    "unit": "meters",
+    "answer": 8849,
+    "spread": 400,
+    "source": "https://en.wikipedia.org/wiki/Mount_Everest"
+   }
+  ]
+ },
+ {
+  "number": 2,
+  "title": "Peaks, sound and ships",
+  "publishAt": "2026-12-30T00:00:00.000Z",
+  "questions": [
+   {
+    "text": "How many countries in Africa are United Nations members?",
+    "unit": "countries",
+    "answer": 54,
+    "spread": 6,
+    "source": "https://en.wikipedia.org/wiki/African_Group"
+   },
+   {
+    "text": "How fast does sound travel in dry air at 20 °C?",
+    "unit": "meters per second",
+    "answer": 343,
+    "spread": 40,
+    "source": "https://en.wikipedia.org/wiki/Speed_of_sound"
+   },
+   {
+    "text": "How many kilograms does the air in a typical school classroom weigh?",
+    "unit": "kg",
+    "answer": 294,
+    "spread": 176,
+    "source": "https://www.cde.ca.gov/ls/fa/completesch.asp"
+   },
+   {
+    "text": "How many US dollar bills, stacked flat, would reach the top of the Eiffel Tower?",
+    "unit": "bills",
+    "answer": 3030000,
+    "spread": 2006623,
+    "source": "https://en.wikipedia.org/wiki/United_States_one-dollar_bill"
+   },
+   {
+    "text": "How many days does Mars take to orbit the Sun?",
+    "unit": "Earth days",
+    "answer": 687,
+    "spread": 90,
+    "source": "https://en.wikipedia.org/wiki/Mars"
+   }
+  ]
+ },
+ {
+  "number": 3,
+  "title": "Heights and distances",
+  "publishAt": "2026-12-30T00:00:00.000Z",
+  "questions": [
+   {
+    "text": "What is the average distance from Earth to the Moon?",
+    "unit": "thousand km",
+    "answer": 384,
+    "spread": 50
+   },
+   {
+    "text": "How many elements are on the periodic table?",
+    "unit": "elements",
+    "answer": 118,
+    "spread": 8
+   },
+   {
+    "text": "How tall is the Statue of Liberty from the ground to the torch?",
+    "unit": "meters",
+    "answer": 93,
+    "spread": 18
+   },
+   {
+    "text": "How many kilograms does the air inside an empty full-size yellow school bus weigh?",
+    "unit": "kg",
+    "answer": 54,
+    "spread": 33,
+    "source": "https://d20zhcxsm1cs5t.cloudfront.net/uploads/documents/type-c-blue-bird-vision/Blue-Bird-BBCV-Diesel-Spec-Sheet.pdf"
+   },
+   {
+    "text": "In what year did the first iPhone go on sale?",
+    "unit": "year",
+    "answer": 2007,
+    "spread": 1.5,
+    "source": "https://en.wikipedia.org/wiki/IPhone_(1st_generation)"
+   }
+  ]
+ }
 ]

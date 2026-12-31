@@ -44,7 +44,7 @@ export function settle(market, answer, trades, unit, normalize = true) {
 export function createRoom(code, game) {
   return {
     code, game: { number: game.number, title: game.title }, questions: game.questions,
-    hostId: null, players: [], phase: 'lobby', round: 0,
+    hostId: null, creatorId: null, players: [], phase: 'lobby', round: 0,
     openerIndex: 0, turnId: null, market: null, history: [],
     firstTrade: null, trades: {}, result: null,
     settings: { turnSeconds: 0, normalize: true }, passes: 0, turnEndsAt: null, timerKey: null,
@@ -61,14 +61,16 @@ export function addPlayer(room, id, name) {
   const clean = String(name ?? '').trim().slice(0, 20);
   if (!clean) fail('Enter a name.');
   if (room.players.some((p) => p.name.toLowerCase() === clean.toLowerCase())) fail('That name is taken.');
-  room.players.push({ id, name: clean, score: 0, connected: true });
+  room.players.push({ id, name: clean, score: 0, wins: 0, connected: true });
   room.hostId ??= id;
+  room.creatorId ??= id;
 }
 
 export function removePlayer(room, id) {
   const player = room.players.find((p) => p.id === id);
   if (!player) return;
-  if (room.phase !== 'lobby') {
+  // The creator keeps their seat even in the lobby, so they can come back to it.
+  if (room.phase !== 'lobby' || id === room.creatorId) {
     player.connected = false; // keep the seat so they can rejoin
     return;
   }
@@ -209,10 +211,10 @@ function timeUp(room) {
 export function newGame(room, id, game, gone = new Set()) {
   if (room.phase !== 'over') fail('Finish this game first.');
   if (id !== room.hostId) fail('Only the host can pick the next game.');
-  const players = room.players.filter((p) => p.id === id || !gone.has(p.id));
-  const { code, hostId, settings } = room;
+  const players = room.players.filter((p) => p.id === id || p.id === room.creatorId || !gone.has(p.id));
+  const { code, hostId, creatorId, settings } = room;
   Object.assign(room, createRoom(code, game), {
-    hostId, settings, players: players.map((p) => ({ ...p, score: 0 })),
+    hostId, creatorId, settings, players: players.map((p) => ({ ...p, score: 0 })),
   });
 }
 
@@ -260,7 +262,7 @@ export function apply(room, id, message) {
       if (room.phase !== 'reveal') fail('The round is not over.');
       if (id !== room.hostId) fail('Only the host can continue.');
       if (room.round + 1 >= room.questions.length) {
-        room.phase = 'over';
+        finish(room);
       } else {
         room.round += 1;
         room.openerIndex = (room.openerIndex + 1) % room.players.length;
@@ -272,6 +274,15 @@ export function apply(room, id, message) {
   }
 }
 
+/** Ends the game and counts a win for the top score. A tie of everyone is no win. */
+function finish(room) {
+  room.phase = 'over';
+  const best = Math.max(...room.players.map((p) => p.score));
+  const winners = room.players.filter((p) => p.score === best);
+  if (winners.length === room.players.length) return;
+  for (const p of winners) p.wins = (p.wins ?? 0) + 1;
+}
+
 /** The snapshot one player may see: no answer or hidden trades before the reveal. */
 export function viewFor(room, id) {
   const q = room.phase === 'lobby' ? null : room.questions[room.round];
@@ -279,6 +290,7 @@ export function viewFor(room, id) {
     code: room.code,
     game: room.game,
     hostId: room.hostId,
+    creatorId: room.creatorId,
     phase: room.phase,
     round: room.round,
     totalRounds: room.questions.length,
@@ -302,7 +314,12 @@ export function viewFor(room, id) {
 export function skipAway(room, away) {
   let changed = false;
   const present = (p) => !away.has(p.id);
-  if (away.has(room.hostId)) {
+  // Someone stands in as host while the creator is gone, and hands it back.
+  const creator = room.players.find((p) => p.id === room.creatorId && present(p));
+  if (creator && room.hostId !== creator.id) {
+    room.hostId = creator.id;
+    changed = true;
+  } else if (away.has(room.hostId)) {
     const host = room.players.find(present);
     if (host) {
       room.hostId = host.id;
